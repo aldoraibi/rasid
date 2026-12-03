@@ -1,0 +1,59 @@
+# مشروع Xcode لراصد مع الودجت — يُولَّد بـ xcodegen (لا تعدّل Rasid.xcodeproj يدوياً).
+# Package.swift يبقى للمنطق والاختبارات وللبناء السريع بلا ودجت.
+name: Rasid
+options:
+  deploymentTarget:
+    macOS: "14.0"
+  developmentLanguage: ar
+packages:
+  RasidPackage:
+    path: .
+settings:
+  base:
+    DEVELOPMENT_TEAM: ZXM8856G97
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.1"
+    CURRENT_PROJECT_VERSION: "3"
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+targets:
+  Rasid:
+    type: application
+    platform: macOS
+    sources:
+      - Sources/Rasid
+      - path: Xcode/AppIcon.icns
+        buildPhase: resources
+    dependencies:
+      - package: RasidPackage
+        product: RasidCore
+      - target: RasidWidget
+    entitlements:
+      path: Xcode/Rasid.entitlements
+      properties:
+        com.apple.security.application-groups: [ZXM8856G97.local.rasid]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: local.rasid.app
+        PRODUCT_NAME: Rasid
+        INFOPLIST_FILE: Xcode/Rasid-Info.plist
+        ENABLE_HARDENED_RUNTIME: NO
+  RasidWidget:
+    type: app-extension
+    platform: macOS
+    sources:
+      - Widget
+    dependencies:
+      - package: RasidPackage
+        product: RasidCore
+    entitlements:
+      path: Xcode/RasidWidget.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.application-groups: [ZXM8856G97.local.rasid]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: local.rasid.app.widget
+        PRODUCT_NAME: RasidWidget
+        INFOPLIST_FILE: Xcode/RasidWidget-Info.plist
+        SKIP_INSTALL: YES

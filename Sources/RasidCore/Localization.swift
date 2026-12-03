@@ -22,6 +22,12 @@ public func tr(_ ar: String, _ en: String, _ lang: Lang = .current) -> String {
 /// عبر محارف Unicode الخفية RLI … PDI، فيُقرأ صحيحاً أينما وُضع.
 public func rtlIsolated(_ s: String) -> String { "\u{2067}" + s + "\u{2069}" }
 
+/// اسم عربي ومعه المصطلح الإنجليزي المعروف (CPU، GPU، RAM، SSD) ليُعرف القسم من النظرة الأولى.
+/// بالعربية: «المعالج CPU» والمصطلح معزول باتجاه يسار-يمين. بالإنجليزية: المصطلح وحده.
+public func term(_ ar: String, _ code: String, _ lang: Lang = .current) -> String {
+    lang == .ar ? ar + " \u{2066}" + code + "\u{2069}" : code
+}
+
 // MARK: تنسيق الأرقام
 
 public enum Format {

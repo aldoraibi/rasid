@@ -169,11 +169,11 @@ struct DetailView: View {
 
     private var title: String {
         switch detail {
-        case .cpu: tr("المعالج", "CPU")
-        case .memory: tr("الذاكرة", "Memory")
+        case .cpu: term("المعالج", "CPU")
+        case .memory: term("الذاكرة", "RAM")
         case .power: tr("الطاقة والبطارية", "Energy & battery")
         case .thermal: tr("الحرارة", "Thermal")
-        case .disk: tr("القرص", "Disk")
+        case .disk: term("القرص", "SSD")
         case .network: tr("الشبكة", "Network")
         case .app(let k): appName(k)
         }
@@ -252,13 +252,13 @@ struct DetailView: View {
             HStack(spacing: 14) {
                 LegendDot(color: c1, text: tr("مستخدم", "User"))
                 LegendDot(color: c2, text: tr("نظام", "System"))
-                LegendDot(color: .brandOn, text: tr("الرسوميات", "GPU"))
+                LegendDot(color: .brandOn, text: term("الرسوميات", "GPU"))
             }
             stats([
                 (tr("مستخدم", "User"), Format.percent(c.user)),
                 (tr("نظام", "System"), Format.percent(c.system)),
                 (tr("خامل", "Idle"), Format.percent(1 - c.total)),
-                (tr("الرسوميات", "GPU"), snap.gpu.map { Format.percent($0) } ?? "—"),
+                (term("الرسوميات", "GPU"), snap.gpu.map { Format.percent($0) } ?? "—"),
                 (tr("الأنوية", "Cores"), "\(snap.coreCount)"),
                 (tr("أعلى حمل خلال 10 د", "Peak, 10 min"), Format.percent(maxTen)),
             ])
@@ -401,9 +401,9 @@ struct DetailView: View {
                          topLabel: tr("الذاكرة ", "Memory ") + Format.bytes(UInt64(memTop)), height: 70)
             if let p {
                 stats([
-                    (tr("المعالج", "CPU"), Format.percent(p.cpu) + tr(" من نواة", " of a core")),
-                    (tr("الذاكرة", "Memory"), Format.bytes(p.memory)),
-                    (tr("الرسوميات", "GPU"), p.gpu > 0 ? Format.percent(p.gpu) : "—"),
+                    (term("المعالج", "CPU"), Format.percent(p.cpu) + tr(" من نواة", " of a core")),
+                    (term("الذاكرة", "RAM"), Format.bytes(p.memory)),
+                    (term("الرسوميات", "GPU"), p.gpu > 0 ? Format.percent(p.gpu) : "—"),
                     (tr("العمليات", "Processes"), "\(p.processCount)"),
                     (tr("رقم العملية", "PID"), "\(p.pid)"),
                 ])

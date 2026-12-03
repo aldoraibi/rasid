@@ -5,6 +5,7 @@ import SwiftUI
 struct SettingsView: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.palette) private var pal
+    @Environment(\.layoutDirection) private var layoutDirection
     @AppStorage("lang") private var lang = "ar"
     @AppStorage("interval") private var interval = 2.0
     @AppStorage("menuStats") private var menuStats = "cpu,ram,gpu,ssd,bat,net"
@@ -31,16 +32,13 @@ struct SettingsView: View {
     private var content: some View {
             GlassGroup(spacing: 14) {
             VStack(alignment: .leading, spacing: 14) {
+                // رأس النافذة: أزرار النافذة الثلاثة على الحافة اليسرى (لا شريط عنوان للنظام)
                 HStack(spacing: 10) {
+                    if layoutDirection == .leftToRight { WindowControls(onClose: onClose) }
                     BrandLogo(size: 24)
                     Text(tr("الإعدادات", "Settings")).font(.display(24))
                     Spacer()
-                    if let onClose {
-                        Button(action: onClose) { Image(systemName: "xmark") }
-                            .buttonStyle(GlassIcon())
-                            .keyboardShortcut(.cancelAction)
-                            .help(tr("إغلاق (Esc)", "Close (Esc)"))
-                    }
+                    if layoutDirection == .rightToLeft { WindowControls(onClose: onClose) }
                 }
 
                 section(tr("اللغة", "Language")) {
@@ -150,12 +148,4 @@ struct SettingsView: View {
     private func rtlIsolatedIfArabic(_ s: String) -> String { Lang.current.isRTL ? rtlIsolated(s) : s }
 }
 
-/// سطح شفاف يحرّك النافذة عند السحب عليه (performDrag) — يعمل حيث لا يعمل isMovableByWindowBackground.
-struct WindowDragArea: NSViewRepresentable {
-    final class DragView: NSView {
-        override var mouseDownCanMoveWindow: Bool { true }
-        override func mouseDown(with event: NSEvent) { window?.performDrag(with: event) }
-    }
-    func makeNSView(context: Context) -> NSView { DragView() }
-    func updateNSView(_ nsView: NSView, context: Context) {}
-}
+// WindowDragArea (السحب من أي فراغ، والنقر المزدوج يكبّر) في WindowChrome.swift

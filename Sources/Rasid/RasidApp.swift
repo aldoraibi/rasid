@@ -4,10 +4,19 @@ import SwiftUI
 
 /// راصد يُدار من AppKit: أيقونة في شريط القوائم تفتح لوحاً زجاجياً شفافاً (NSPanel) بدل MenuBarExtra،
 /// لأن نافذة MenuBarExtra ترسم خلفية معتمة خاصة بها لا يمكن إزالتها.
+/// نقطة البدء من AppKit مباشرة — بلا مشاهد SwiftUI. كان مشهد `Settings { EmptyView() }` شرطاً شكلياً لهيكل
+/// SwiftUI، لكن النظام صار يستعيد نافذته الفارغة «إعدادات راصد» عند كل تشغيل.
 @main
-struct RasidApp: App {
-    @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
-    var body: some Scene { SwiftUI.Settings { EmptyView() } }
+enum RasidMain {
+    @MainActor private static let delegate = AppDelegate()
+    @MainActor static func main() {
+        // لا استعادة لنوافذ الجلسة السابقة
+        UserDefaults.standard.set(false, forKey: "NSQuitAlwaysKeepsWindows")
+        let app = NSApplication.shared
+        app.setActivationPolicy(.accessory)
+        app.delegate = delegate
+        app.run()
+    }
 }
 
 @MainActor
@@ -62,17 +71,14 @@ enum Windows {
         let w = SettingsWindow(contentViewController: host)
         w.title = tr("راصد — الإعدادات", "Rasid — Settings")
         w.styleMask = [.titled, .closable, .miniaturizable, .fullSizeContentView]
-        w.titlebarAppearsTransparent = true
-        w.titleVisibility = .hidden
         w.isReleasedWhenClosed = false
         // نافذة شفافة: يظهر زجاج الإعدادات وحده، ويتأثر بمقياس الشفافية مثل اللوح.
         w.isOpaque = false
         w.backgroundColor = .clear
         w.hasShadow = true
-        // تُسحب من أي مكان فارغ فيها — الزجاج يغطي شريط العنوان فلا يبقى مقبض ظاهر للسحب.
-        w.isMovableByWindowBackground = true
-        // أزرار شريط العنوان تقع خارج الزجاج ولا تستجيب — نخفيها، والإغلاق من زر ✕ داخل النافذة أو Esc أو ⌘W.
-        for b in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] { w.standardWindowButton(b)?.isHidden = true }
+        // لا شريط عنوان: أزرار النظام مخفية، والأزرار الثلاثة تُرسم داخل رأس الإعدادات،
+        // والنافذة تُسحب من أي فراغ فيها. الإغلاق أيضاً بـ Esc أو ⌘W.
+        WindowChrome.apply(w)
         // الارتفاع لا يتجاوز الشاشة
         let screenH = NSScreen.main?.visibleFrame.height ?? 800
         w.setContentSize(NSSize(width: 440, height: min(760, screenH - 40)))
@@ -187,14 +193,20 @@ final class StatusController: NSObject, NSWindowDelegate {
 
     func show() {
         model.panelOpen = true
+        host.layoutSubtreeIfNeeded()
         let size = host.fittingSize
         guard let button = item.button, let bw = button.window else { return }
         let r = bw.convertToScreen(button.convert(button.bounds, to: nil))
-        let screen = bw.screen?.visibleFrame ?? NSScreen.main?.visibleFrame ?? .zero
-        var x = r.midX - size.width / 2
-        x = min(max(x, screen.minX + 8), screen.maxX - size.width - 8)
-        let y = r.minY - size.height - 6
-        panel.setFrame(NSRect(x: x, y: y, width: size.width, height: size.height), display: true)
+        let screen = Self.screen(for: r)
+        let vf = screen.visibleFrame
+        // لا نعتمد على ارتفاع الزر: بعد نوم الشاشات لساعات (ومع أكثر من شاشة) قد يعود موضعه قديماً
+        // فيُرسم اللوح فوق الشاشة. الحافة العليا دائماً تحت شريط القوائم مباشرة في الشاشة الصحيحة.
+        let anchorX = screen.frame.contains(NSPoint(x: r.midX, y: r.midY)) ? r.midX : NSEvent.mouseLocation.x
+        let h = min(size.height, vf.height - 12)
+        var x = anchorX - size.width / 2
+        x = min(max(x, vf.minX + 8), vf.maxX - size.width - 8)
+        let y = vf.maxY - h - 6
+        panel.setFrame(NSRect(x: x, y: y, width: size.width, height: h), display: true)
         panel.alphaValue = 0
         panel.makeKeyAndOrderFront(nil)
         NSAnimationContext.runAnimationGroup { $0.duration = 0.14; panel.animator().alphaValue = 1 }
@@ -210,8 +222,19 @@ final class StatusController: NSObject, NSWindowDelegate {
         guard panel.isVisible else { return }
         let size = host.fittingSize
         let f = panel.frame
-        panel.setFrame(NSRect(x: f.minX, y: f.maxY - size.height, width: size.width, height: size.height), display: true)
+        let vf = (panel.screen ?? NSScreen.main)?.visibleFrame ?? f
+        let top = min(f.maxY, vf.maxY - 6)
+        let h = min(size.height, vf.height - 12)
+        panel.setFrame(NSRect(x: f.minX, y: top - h, width: size.width, height: h), display: true)
         panel.invalidateShadow()
+    }
+
+    /// الشاشة التي فيها زر الشريط؛ وإن كان موضعه قديماً (خارج كل الشاشات) فالشاشة التي تحت الماوس.
+    private static func screen(for r: NSRect) -> NSScreen {
+        let mid = NSPoint(x: r.midX, y: r.midY)
+        if let s = NSScreen.screens.first(where: { $0.frame.contains(mid) }) { return s }
+        let m = NSEvent.mouseLocation
+        return NSScreen.screens.first(where: { NSMouseInRect(m, $0.frame, false) }) ?? NSScreen.main ?? NSScreen.screens[0]
     }
 
     func close() {

@@ -68,10 +68,16 @@ struct MenuView: View {
     // MARK: البطاقات
 
     private var cards: some View {
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-            tappable(.cpu) { cpuCard }
-            tappable(.memory) { memoryCard }
-            tappable(.power) { powerCard }
+        // خمس بطاقات: صفّان من اثنتين، والحرارة بعرض اللوح.
+        VStack(spacing: 10) {
+            HStack(spacing: 10) {
+                tappable(.cpu) { cpuCard }.frame(maxWidth: .infinity)
+                tappable(.cpu) { gpuCard }.frame(maxWidth: .infinity)
+            }
+            HStack(spacing: 10) {
+                tappable(.memory) { memoryCard }.frame(maxWidth: .infinity)
+                tappable(.power) { powerCard }.frame(maxWidth: .infinity)
+            }
             tappable(.thermal) { thermalCard }
         }
     }
@@ -81,12 +87,23 @@ struct MenuView: View {
         return StatCard(section: .cpu, value: snap.ready ? Format.percent(c.total) : "—",
                         sub: tr("مستخدم \(Format.percent(c.user)) · نظام \(Format.percent(c.system))",
                                 "User \(Format.percent(c.user)) · System \(Format.percent(c.system))"),
-                        sub2: (snap.gpu.map { tr("الرسوميات \(Format.percent($0)) · ", "GPU \(Format.percent($0)) · ") } ?? "")
-                            + tr("\(snap.coreCount) أنوية", "\(snap.coreCount) cores"),
+                        sub2: tr("\(snap.coreCount) أنوية", "\(snap.coreCount) cores"),
                         points: snap.cpuTotal.normalized(now: snap.now, span: 60, maxValue: 1),
                         warn: c.total > TickMath.warnFraction)
             .help(tr("حمل المعالج من طاقة الجهاز كلها، كما في أسفل نافذة مراقب النشاط. الرسوميات من إحصاءات المسرّع بحسب النظام.",
                      "CPU load out of the whole Mac's capacity, as at the bottom of Activity Monitor. GPU from the accelerator statistics as reported by the system."))
+    }
+
+    /// الرسوميات: النسبة من إحصاءات المسرّع، والسطر الثاني أعلى تطبيق يستخدمها (يُقاس واللوح مفتوح).
+    private var gpuCard: some View {
+        let top = snap.topGPU.first
+        return StatCard(section: .gpu, value: snap.gpu.map { Format.percent($0) } ?? "—",
+                        sub: top.map { tr("الأعلى: \($0.name)", "Top: \($0.name)") } ?? tr("لا تطبيق يستخدمها الآن", "No app using it now"),
+                        sub2: top.map { tr("\(Format.percent($0.gpu)) من الرسوميات", "\(Format.percent($0.gpu)) of the GPU") } ?? "",
+                        points: snap.gpuHistory.normalized(now: snap.now, span: 60, maxValue: 1),
+                        warn: (snap.gpu ?? 0) > TickMath.warnFraction)
+            .help(tr("استخدام معالج الرسوميات كما تعلنه إحصاءات المسرّع في النظام. اضغط لترى رسمه مع المعالج.",
+                     "GPU utilization as reported by the system's accelerator statistics. Click to see its graph with the CPU."))
     }
 
     private var memoryCard: some View {
@@ -147,7 +164,7 @@ struct MenuView: View {
         let warn = s.usedFraction >= 0.9
         return HStack(spacing: 10) {
             Image(systemName: "internaldrive").font(.system(size: 12, weight: .semibold)).foregroundStyle(pal.muted)
-            Text(tr("القرص", "Disk")).font(.mz(12, .medium)).foregroundStyle(pal.muted)
+            Text(term("القرص", "SSD")).font(.mz(12, .medium)).foregroundStyle(pal.muted)
             GeometryReader { g in
                 ZStack(alignment: .leading) {
                     Capsule().fill(pal.line)
@@ -201,7 +218,7 @@ struct MenuView: View {
             HStack {
                 Eyebrow(tr("أكثر ما يستهلك الآن", "Using the most right now"))
                 Spacer()
-                TabBar(items: [(0, tr("المعالج", "CPU")), (1, tr("الذاكرة", "Memory")), (2, tr("الرسوميات", "GPU"))], selection: $topMode, compact: true)
+                TabBar(items: [(0, term("المعالج", "CPU")), (1, term("الذاكرة", "RAM")), (2, term("الرسوميات", "GPU"))], selection: $topMode, compact: true)
             }
             .padding(.bottom, 6)
             if list.isEmpty {

@@ -88,6 +88,7 @@ enum Settings {
 @MainActor
 final class AppModel: ObservableObject {
     @Published private(set) var snap = Snapshot()
+    private let widget = WidgetBridge()
     private let engine = Engine()
     private var latest = Snapshot()
     private var defaultsObserver: Any?
@@ -142,6 +143,7 @@ final class AppModel: ObservableObject {
 
     private func receive(_ s: Snapshot) {
         latest = s
+        widget.push(s)
         updateStatus(s)
         if panelOpen { snap = s }
     }

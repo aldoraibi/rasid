@@ -39,10 +39,11 @@ extension EnvironmentValues {
 
 /// الأقسام الأربعة ودرجاتها الأحادية من الفاتح للداكن.
 enum Section: CaseIterable {
-    case cpu, memory, power, thermal
+    case cpu, gpu, memory, power, thermal
     var color: Color {
         switch self {
         case .cpu: Color(hex: 0xDCE4F0)
+        case .gpu: Color(hex: 0xC9D3E3)
         case .memory: Color(hex: 0xB7C2D4)
         case .power: Color(hex: 0x9AA7BB)
         case .thermal: Color(hex: 0x7C889E)
@@ -51,6 +52,7 @@ enum Section: CaseIterable {
     var symbol: String {
         switch self {
         case .cpu: "cpu"
+        case .gpu: "square.stack.3d.up"
         case .memory: "memorychip"
         case .power: "bolt.fill"
         case .thermal: "thermometer.medium"
@@ -58,8 +60,9 @@ enum Section: CaseIterable {
     }
     var title: String {
         switch self {
-        case .cpu: tr("المعالج", "CPU")
-        case .memory: tr("الذاكرة", "Memory")
+        case .cpu: term("المعالج", "CPU")
+        case .gpu: term("الرسوميات", "GPU")
+        case .memory: term("الذاكرة", "RAM")
         case .power: tr("الطاقة", "Energy")
         case .thermal: tr("الحرارة", "Thermal")
         }
@@ -458,6 +461,7 @@ struct TabBar<T: Hashable>: View {
             ForEach(items, id: \.0) { value, title in
                 Button { withAnimation(.spring(duration: 0.3)) { selection = value } } label: {
                     Text(title).font(.mz(compact ? 11 : 13, selection == value ? .bold : .medium))
+                        .lineLimit(1).minimumScaleFactor(0.8)
                         .foregroundStyle(selection == value ? Color(hex: 0x1E2430) : pal.muted)
                         .padding(.vertical, compact ? 3 : 6).padding(.horizontal, compact ? 10 : 16)
                         .background {

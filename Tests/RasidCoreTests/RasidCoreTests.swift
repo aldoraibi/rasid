@@ -354,4 +354,9 @@ final class RasidCoreTests: XCTestCase {
         XCTAssertFalse(ThermalLevel.fair.isWarning)
         XCTAssertLessThan(ThermalLevel.nominal, ThermalLevel.fair)
     }
+
+    func testTermShowsEnglishCodeBesideArabic() {
+        XCTAssertEqual(term("المعالج", "CPU", .ar), "المعالج \u{2066}CPU\u{2069}")
+        XCTAssertEqual(term("المعالج", "CPU", .en), "CPU")
+    }
 }
