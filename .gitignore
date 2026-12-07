@@ -7,3 +7,5 @@ xcuserdata/
 Resources/AppIcon.iconset/
 Resources/AppIcon-1024.png
 *.xcodeproj
+# ملفات خط ثمانية لا تُنشر في المستودع؛ ضعها هنا قبل البناء (انظر README)
+Xcode/Fonts/

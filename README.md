@@ -25,7 +25,8 @@
 
 ## البناء من المصدر
 
-يتطلب Xcode على macOS 14 فأحدث:
+يتطلب Xcode على macOS 14 فأحدث. ملفات خط ثمانية لا تُنشر هنا: نزّلها من موقعهم وضع أوزان sans وserif display في `Xcode/Fonts/` قبل البناء، وإلا ظهر خط النظام.
+
 
 ```sh
 ./scripts/build-xcode.sh --install  # بناء عبر Xcode (يحتاج xcodegen وحساب مطوّر في Xcode)

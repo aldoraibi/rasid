@@ -168,6 +168,21 @@ final class StatusController: NSObject, NSWindowDelegate {
         }
         item.length = StatusBarView.totalWidth(barView.content)
         model.onStatus = { [weak self] c in self?.updateStatus(c) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in self?.ensureVisible(attempt: 0) }
+    }
+
+    /// إذا امتلأ شريط القوائم (خصوصاً بجانب النتوء) يُخفي macOS الأيقونة بصمت، فيبدو أن راصد لا يعمل.
+    /// نختصر الشريط إلى المعالج وحده، فإن بقيت مخفية نفتح اللوح حتى يرى المستخدم أن التطبيق يعمل.
+    private func ensureVisible(attempt: Int) {
+        guard let w = item.button?.window else { return }
+        // جُرّب على الجهاز: الأيقونة التي لا تتسع يضعها النظام خارج كل الشاشات (y سالب)، مع أن حالتها «ظاهرة».
+        if NSScreen.screens.contains(where: { $0.frame.intersects(w.frame) }) { return }
+        if attempt == 0 && Settings.menuStats.count > 1 {
+            UserDefaults.standard.set("cpu", forKey: "menuStats")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in self?.ensureVisible(attempt: 1) }
+        } else if !panel.isVisible {
+            show()
+        }
     }
 
     /// يُستدعى فقط حين يتغيّر محتوى الشريط؛ العرض يتغيّر فقط حين تتغيّر الكتل المختارة.

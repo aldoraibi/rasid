@@ -13,8 +13,8 @@ settings:
     DEVELOPMENT_TEAM: ZXM8856G97
     CODE_SIGN_STYLE: Automatic
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.1"
-    CURRENT_PROJECT_VERSION: "3"
+    MARKETING_VERSION: "1.2"
+    CURRENT_PROJECT_VERSION: "4"
     MACOSX_DEPLOYMENT_TARGET: "14.0"
 targets:
   Rasid:
@@ -23,6 +23,9 @@ targets:
     sources:
       - Sources/Rasid
       - path: Xcode/AppIcon.icns
+        buildPhase: resources
+      - path: Xcode/Fonts
+        type: folder
         buildPhase: resources
     dependencies:
       - package: RasidPackage
@@ -43,6 +46,9 @@ targets:
     platform: macOS
     sources:
       - Widget
+      - path: Xcode/Fonts
+        type: folder
+        buildPhase: resources
     dependencies:
       - package: RasidPackage
         product: RasidCore

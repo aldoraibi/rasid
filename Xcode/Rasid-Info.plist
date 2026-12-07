@@ -12,5 +12,6 @@
   <key>LSUIElement</key><true/>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundleDevelopmentRegion</key><string>ar</string>
+  <key>ATSApplicationFontsPath</key><string>Fonts</string>
   <key>NSHumanReadableCopyright</key><string>يقرأ من واجهات النظام مباشرة — لا شبكة ولا جمع بيانات</string>
 </dict></plist>
